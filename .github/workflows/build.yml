@@ -14,6 +14,9 @@ jobs:
       - name: Repository herunterladen
         uses: actions/checkout@v4
 
+      - name: Fabric-Projekt entpacken
+        run: unzip -q TooManyItems-Fabric-26.3.zip
+
       - name: Java 25 installieren
         uses: actions/setup-java@v4
         with:
@@ -27,7 +30,8 @@ jobs:
 
       - name: Mod bauen
         id: build
-        run: gradle build --no-daemon --stacktrace --console=plain 2>&1 | tee build-log.txt
+        working-directory: tmi-fabric
+        run: set -o pipefail; gradle build --no-daemon --stacktrace --console=plain 2>&1 | tee ../build-log.txt
 
       - name: Build-Log hochladen (bei Fehler)
         if: failure()
@@ -42,5 +46,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: TooManyItems-Fabric-26.3
-          path: build/libs/*.jar
+          path: tmi-fabric/build/libs/*.jar
           if-no-files-found: error
