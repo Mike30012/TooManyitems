@@ -15,7 +15,13 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Fabric-Projekt entpacken
-        run: unzip -q TooManyItems-Fabric-26.3.zip
+        run: |
+          mapfile -t archives < <(find . -maxdepth 1 -type f -name 'TooManyItems-Fabric-26.3*.zip' -print)
+          if (( ${#archives[@]} != 1 )); then
+            echo "::error::Expected exactly one TooManyItems-Fabric-26.3 ZIP archive, found ${#archives[@]}."
+            exit 1
+          fi
+          unzip -q "${archives[0]}"
 
       - name: Java 25 installieren
         uses: actions/setup-java@v4
