@@ -1,4 +1,3 @@
-
 name: Build TooManyItems2
 
 on:
@@ -13,17 +12,6 @@ jobs:
       - name: Repository herunterladen
         uses: actions/checkout@v4
 
-      - name: Java 21 installieren
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-
-      - name: Gradle einrichten
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 8.10.2
-
       - name: ZIP-Projekt vorbereiten
         run: |
           Z=$(find . -maxdepth 1 -name '*.zip' -printf '%T@ %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
@@ -35,38 +23,69 @@ jobs:
           fi
 
           echo "Verwende: $Z"
-
           mkdir -p work
           unzip -o "$Z" -d work
 
-          B=$(find work -name build.gradle -print -quit)
+          B121=$(find work -path '*/1.21.1/build.gradle' -print -quit)
+          B264=$(find work -path '*/26.4/build.gradle' -print -quit)
 
-          if [ -z "$B" ]; then
-            echo "FEHLER: Keine build.gradle gefunden!"
+          if [ -z "$B121" ] || [ -z "$B264" ]; then
+            echo "FEHLER: 1.21.1 und/oder 26.4 build.gradle nicht gefunden!"
             find work -maxdepth 4 -type f
             exit 1
           fi
 
-          PROJ=$(dirname "$B")
-          echo "PROJ=$PROJ" >> "$GITHUB_ENV"
+          echo "PROJ121=$(dirname "$B121")" >> "$GITHUB_ENV"
+          echo "PROJ264=$(dirname "$B264")" >> "$GITHUB_ENV"
 
-          echo "Projekt gefunden: $PROJ"
-          ls -la "$PROJ"
+      # ---------- 1.21.1 (Java 21) ----------
+      - name: Java 21 installieren
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
 
-      - name: Mod bauen
+      - name: Gradle 8 einrichten
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+
+      - name: Mod 1.21.1 bauen
         run: |
-          cd "$PROJ"
+          cd "$PROJ121"
           gradle build --no-daemon
 
-      - name: Gebaute JAR anzeigen
-        run: |
-          echo "Gefundene JAR-Dateien:"
-          find "$PROJ/build/libs" -maxdepth 1 -name '*.jar' -type f
+      # ---------- 26.4 (Java 25) ----------
+      - name: Java 25 installieren
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
 
-      - name: NeoForge Mod herunterladen
+      - name: Gradle 9 einrichten
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.5.1
+
+      - name: Mod 26.4 bauen
+        run: |
+          cd "$PROJ264"
+          gradle build --no-daemon
+
+      - name: Gebaute JARs anzeigen
+        run: |
+          find "$PROJ121/build/libs" "$PROJ264/build/libs" -maxdepth 1 -name '*.jar' -type f
+
+      - name: JAR 1.21.1 hochladen
         uses: actions/upload-artifact@v4
         with:
           name: TooManyItems2-NeoForge-1.21.1
-          path: ${{ env.PROJ }}/build/libs/*.jar
+          path: ${{ env.PROJ121 }}/build/libs/*.jar
           if-no-files-found: error
-          compression-level: 6
+
+      - name: JAR 26.4 hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: TooManyItems2-NeoForge-26.4
+          path: ${{ env.PROJ264 }}/build/libs/*.jar
+          if-no-files-found: error
