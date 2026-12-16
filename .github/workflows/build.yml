@@ -1,66 +1,18 @@
-name: Build TooManyItems2
+name: Build TooManyItems (Fabric 26.3)
 
 on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  build-1-21-1:
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Repository herunterladen
         uses: actions/checkout@v4
-
-      - name: ZIP entpacken
-        run: |
-          Z=TooManyItems-NeoForge-1.21.1-und-26.4.zip
-          if [ ! -f "$Z" ]; then
-            echo "FEHLER: $Z nicht im Repo-Root gefunden!"
-            ls -la
-            exit 1
-          fi
-          mkdir -p work
-          unzip -o "$Z" -d work
-
-      - name: Java 21 installieren
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-
-      - name: Gradle 8 einrichten
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 8.10.2
-
-      - name: Mod 1.21.1 bauen
-        run: |
-          cd work/TooManyItems-NeoForge/1.21.1
-          gradle build --no-daemon
-
-      - name: JAR 1.21.1 hochladen
-        uses: actions/upload-artifact@v4
-        with:
-          name: TooManyItems2-NeoForge-1.21.1
-          path: work/TooManyItems-NeoForge/1.21.1/build/libs/*.jar
-          if-no-files-found: error
-
-  build-26-4:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Repository herunterladen
-        uses: actions/checkout@v4
-
-      - name: ZIP entpacken
-        run: |
-          Z=TooManyItems-NeoForge-1.21.1-und-26.4.zip
-          if [ ! -f "$Z" ]; then
-            echo "FEHLER: $Z nicht im Repo-Root gefunden!"
-            ls -la
-            exit 1
-          fi
-          mkdir -p work
-          unzip -o "$Z" -d work
 
       - name: Java 25 installieren
         uses: actions/setup-java@v4
@@ -68,19 +20,27 @@ jobs:
           distribution: temurin
           java-version: 25
 
-      - name: Gradle 9 einrichten
+      - name: Gradle 9.6 einrichten
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 9.5.1
+          gradle-version: 9.6.0
 
-      - name: Mod 26.4 bauen
-        run: |
-          cd work/TooManyItems-NeoForge/26.4
-          gradle build --no-daemon
+      - name: Mod bauen
+        id: build
+        run: gradle build --no-daemon --stacktrace --console=plain 2>&1 | tee build-log.txt
 
-      - name: JAR 26.4 hochladen
+      - name: Build-Log hochladen (bei Fehler)
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: TooManyItems2-NeoForge-26.4
-          path: work/TooManyItems-NeoForge/26.4/build/libs/*.jar
+          name: build-log
+          path: build-log.txt
+          if-no-files-found: warn
+
+      - name: JAR hochladen
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TooManyItems-Fabric-26.3
+          path: build/libs/*.jar
           if-no-files-found: error
